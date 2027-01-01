@@ -1719,4 +1719,6 @@
     <string name="MessageMenuSelect">Select</string>
     <string name="ProfileRegistered">Registered</string>
     <string name="AttachRecents">Recents</string>
+    <string name="OSourceChannel">Channel</string>
+    <string name="OSourceReleases">Releases</string>
 </resources>

@@ -80,7 +80,7 @@ public class AvatarCornersPreviewCell extends FrameLayout implements CustomPrefe
     private Paint brightMockPaint;
 
     private static final long EXTERAGRAM_ID = 1005640892;
-    private static final String EXTERAGRAM_USERNAME = "telegram";
+    private static final String EXTERAGRAM_USERNAME = com.kernel.osourcegram.OSourceConstants.CHANNEL_USERNAME;
 
     public AvatarCornersPreviewCell(Context context, BaseFragment fragment, Theme.ResourcesProvider resourcesProvider, int mode) {
         super(context);

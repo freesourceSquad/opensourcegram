@@ -26,6 +26,7 @@ import com.exteragram.messenger.preferences.components.HeaderSettingsCell
 import com.exteragram.messenger.useSystemIconShape
 import com.exteragram.messenger.utils.addIf
 import com.exteragram.messenger.utils.system.VibratorUtils
+import com.kernel.osourcegram.OSourceConstants
 import com.kernel.osourcegram.settings.SettingsSearchActivity
 import org.telegram.tlgen.*
 import org.telegram.messenger.AndroidUtilities
@@ -54,10 +55,12 @@ class MainPreferencesActivity : BasePreferencesActivity() {
         PLUGINS_CATEGORY,
         OTHER_CATEGORY,
         CHANNEL,
+        RELEASES,
         FORUM,
         CROWDIN,
         COMMUNITY,
-        SOURCE_CODE;
+        SOURCE_CODE,
+        BASED_ON;
 
         val id: Int = ordinal + 1
     }
@@ -89,8 +92,14 @@ class MainPreferencesActivity : BasePreferencesActivity() {
         items.add(uCategory(PreferenceItem.OTHER_CATEGORY, getString(R.string.LocalOther), R.drawable.msg_fave, "other"))
         items.add(UItem.asShadow())
 
+        items.add(UItem.asHeader(getString(R.string.Links)))
+        items.add(uButton(PreferenceItem.CHANNEL, getString(R.string.OSourceChannel), R.drawable.msg_channel, "@" + OSourceConstants.CHANNEL_USERNAME, linkAlias = "channel"))
+        items.add(uButton(PreferenceItem.RELEASES, getString(R.string.OSourceReleases), R.drawable.msg_download, "@" + OSourceConstants.RELEASES_USERNAME, prioritizeTitleOverValue = true, linkAlias = "releases"))
+        items.add(uButton(PreferenceItem.SOURCE_CODE, getString(R.string.SourceCode), R.drawable.msg_link, "GitHub", showDivider = false, linkAlias = "sourceCode"))
+        items.add(UItem.asShadow())
+
         // the notice of ADDITIONAL_TERMS.md, section 1: it stays in the place that shows the name and the version
-        items.add(uButton(PreferenceItem.SOURCE_CODE, getString(R.string.BasedOnNotice), R.drawable.msg_info, "GitHub", showDivider = false, linkAlias = "sourceCode"))
+        items.add(uButton(PreferenceItem.BASED_ON, getString(R.string.BasedOnNotice), R.drawable.msg_info, "GitHub", showDivider = false, linkAlias = "basedOn"))
         items.add(UItem.asShadow())
     }
 
@@ -104,7 +113,10 @@ class MainPreferencesActivity : BasePreferencesActivity() {
             PreferenceItem.CHATS_CATEGORY -> presentFragment(ChatsPreferencesActivity())
             PreferenceItem.PLUGINS_CATEGORY -> presentFragment(PluginsActivity())
             PreferenceItem.OTHER_CATEGORY -> presentFragment(OtherPreferencesActivity())
-            PreferenceItem.SOURCE_CODE -> Browser.openUrl(parentActivity, "https://github.com/exteraSquad/exteraGram")
+            PreferenceItem.CHANNEL -> messagesController.openByUserName(OSourceConstants.CHANNEL_USERNAME, this, 1)
+            PreferenceItem.RELEASES -> messagesController.openByUserName(OSourceConstants.RELEASES_USERNAME, this, 1)
+            PreferenceItem.SOURCE_CODE -> Browser.openUrl(parentActivity, OSourceConstants.SOURCE_CODE_URL)
+            PreferenceItem.BASED_ON -> Browser.openUrl(parentActivity, "https://github.com/exteraSquad/exteraGram")
             else -> {}
         }
     }

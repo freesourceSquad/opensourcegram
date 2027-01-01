@@ -90,6 +90,10 @@ public final class OSourceConstants {
     public static final int UPDATE_CHAT_RESTRICTION;
     private static int notificationId;
     private static int optionId;
+    /** The channels of the client. */
+    public static final String CHANNEL_USERNAME = "opensourcegram";
+    public static final String RELEASES_USERNAME = "OpenSourceGramReleases";
+    public static final String SOURCE_CODE_URL = "https://github.com/freesourceSquad/opensourcegram";
     public static final String DEFAULT_JUMPSCARES_CHANNEL = "ayugram_easter";
     public static final String UPDATES_CHANNEL_USERNAME = "UFhsu4hOFEufes73fkEeuw";
     public static final OSourceConstants INSTANCE = new OSourceConstants();

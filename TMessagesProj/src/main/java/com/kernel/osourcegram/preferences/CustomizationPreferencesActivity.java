@@ -173,7 +173,7 @@ public final class CustomizationPreferencesActivity extends BasePreferencesActiv
 
     public static void $r8$lambda$DbODhm2ZD7VD2Te2xY5yb00TLCM(CustomizationPreferencesActivity customizationPreferencesActivity) {
         customizationPreferencesActivity.hideKeepAliveServiceHint();
-        customizationPreferencesActivity.getMessagesController().openByUserName(RemoteUtils.getStringConfigValue("fcm_channel", "ayugramfcm"), customizationPreferencesActivity, 1);
+        customizationPreferencesActivity.getMessagesController().openByUserName(com.kernel.osourcegram.OSourceConstants.RELEASES_USERNAME, customizationPreferencesActivity, 1);
     }
 
     private final CharSequence getDeletedIconPreview() {

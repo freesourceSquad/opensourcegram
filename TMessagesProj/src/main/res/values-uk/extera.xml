@@ -1127,4 +1127,7 @@
     <string name="MessageMenuSelect">Вибрати</string>
     <string name="ProfileRegistered">Реєстрація</string>
     <string name="AttachRecents">Нещодавні</string>
+    <string name="OSourceChannel">Канал</string>
+    <string name="OSourceReleases">Релізи</string>
+    <string name="SourceCode">Вихідний код</string>
 </resources>

@@ -10,6 +10,7 @@ import com.exteragram.messenger.utils.system.VibratorUtils;
 import java.util.ArrayList;
 import kotlin.enums.EnumEntries;
 import kotlin.enums.EnumEntriesKt;
+import com.kernel.osourcegram.OSourceConstants;
 import com.kernel.osourcegram.settings.SettingsSearchActivity;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.messenger.AndroidUtilities;
@@ -31,8 +32,8 @@ public final class OSourceMainPreferencesActivity extends BasePreferencesActivit
         FILTERS_CATEGORY,
         CUSTOMIZATION_CATEGORY,
         CHANNEL,
-        CHAT,
-        CROWDIN,
+        RELEASES,
+        SOURCE_CODE,
         DOCS;
 
         private static final EnumEntries $ENTRIES = EnumEntriesKt.enumEntries(values());
@@ -76,11 +77,11 @@ public final class OSourceMainPreferencesActivity extends BasePreferencesActivit
             } catch (NoSuchFieldError unused6) {
             }
             try {
-                iArr[PreferenceItem.CHAT.ordinal()] = 7;
+                iArr[PreferenceItem.RELEASES.ordinal()] = 7;
             } catch (NoSuchFieldError unused7) {
             }
             try {
-                iArr[PreferenceItem.CROWDIN.ordinal()] = 8;
+                iArr[PreferenceItem.SOURCE_CODE.ordinal()] = 8;
             } catch (NoSuchFieldError unused8) {
             }
             try {
@@ -124,6 +125,12 @@ public final class OSourceMainPreferencesActivity extends BasePreferencesActivit
         PreferenceItem preferenceItem4 = PreferenceItem.CUSTOMIZATION_CATEGORY;
         String string4 = LocaleController.getString(R.string.CategoryCustomization);
         items.add(this.uCategory(preferenceItem4, string4, R.drawable.msg_theme, "customization"));
+        items.add(UItem.asShadow());
+        items.add(UItem.asHeader(LocaleController.getString(R.string.Links)));
+        // found by the search in the main settings, where they are too
+        items.add(this.uButton(PreferenceItem.CHANNEL, LocaleController.getString(R.string.OSourceChannel), R.drawable.msg_channel, "@" + OSourceConstants.CHANNEL_USERNAME, null, null, false, null, false, false, null));
+        items.add(this.uButton(PreferenceItem.RELEASES, LocaleController.getString(R.string.OSourceReleases), R.drawable.msg_download, "@" + OSourceConstants.RELEASES_USERNAME, null, null, false, null, false, false, true));
+        items.add(this.uButton(PreferenceItem.SOURCE_CODE, LocaleController.getString(R.string.SourceCode), R.drawable.msg_link, "GitHub", null, false, false, null, false, false, null));
         items.add(UItem.asShadow());
     }
 
@@ -175,6 +182,15 @@ public final class OSourceMainPreferencesActivity extends BasePreferencesActivit
                 break;
             case 5:
                 presentFragment(new CustomizationPreferencesActivity());
+                break;
+            case 6:
+                getMessagesController().openByUserName(OSourceConstants.CHANNEL_USERNAME, this, 1);
+                break;
+            case 7:
+                getMessagesController().openByUserName(OSourceConstants.RELEASES_USERNAME, this, 1);
+                break;
+            case 8:
+                Browser.openUrl(getParentActivity(), OSourceConstants.SOURCE_CODE_URL);
                 break;
         }
     }
