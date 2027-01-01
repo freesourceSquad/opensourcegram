@@ -1,0 +1,11 @@
+# The graph covers the code of the app, not bundled native libraries, resources or build output.
+TMessagesProj/jni/
+TMessagesProj/src/main/res/
+TMessagesProj/src/main/res-appicons/
+TMessagesProj/src/main/assets/
+TMessagesProj/schemas/
+TMessagesProj/libs/
+TMessagesProj_Modules/
+Tools/temp/
+build/
+graphify-out/

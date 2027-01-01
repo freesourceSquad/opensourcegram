@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the mark of OSourceGram: a dart leaving an open O -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="66"
+    android:viewportHeight="66">
+    <group android:translateX="-22.5" android:translateY="-19.5">
+        <path
+            android:pathData="M53.63,35.22A22.5,22.5 0 1,0 72.78,54.37"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="5.4"
+            android:strokeLineCap="round" />
+        <group
+            android:rotation="45"
+            android:scaleX="0.84"
+            android:scaleY="0.84"
+            android:translateX="58.2"
+            android:translateY="49.8">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M0,-23L16.5,15Q9,9.5 0,9.5Q-9,9.5 -16.5,15Z"
+                android:strokeColor="#FFFFFFFF"
+                android:strokeWidth="7.5"
+                android:strokeLineJoin="round" />
+        </group>
+    </group>
+</vector>

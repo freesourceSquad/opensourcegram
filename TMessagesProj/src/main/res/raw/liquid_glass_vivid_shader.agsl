@@ -1,0 +1,68 @@
+uniform shader img;
+
+uniform float2 center;
+uniform float2 size;
+uniform float4 radius;
+uniform float bevel;
+uniform float strength;
+uniform float dispersion;
+uniform float saturation;
+uniform float glow;
+uniform float2 light;
+uniform float4 foreground_color_premultiplied;
+
+float sdfRect(float2 p) {
+  float2 side = (p.x > 0.0) ? radius.xy : radius.zw;
+  float r = (p.y > 0.0) ? side.x : side.y;
+  float2 q = abs(p) - size + r;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+float4 sampleAt(float2 uv) {
+  // the glass has only what is under it: a sample past the far side would be of nothing
+  return float4(img.eval(clamp(uv, center - size + 0.5, center + size - 0.5)));
+}
+
+half4 main(float2 fragCoord) {
+  float2 p = fragCoord - center;
+  float sd = min(sdfRect(p), 0.0);
+  // 0 in the flat middle, 1 at the edge
+  float t = clamp(1.0 + sd / bevel, 0.0, 1.0);
+
+  float4 color;
+  float shine = 0.0;
+  float shade = 0.0;
+  if (t <= 0.0) {
+    color = sampleAt(fragCoord);
+  } else {
+    float2 slope = float2(
+      sdfRect(p + float2(0.5, 0.0)) - sdfRect(p - float2(0.5, 0.0)),
+      sdfRect(p + float2(0.0, 0.5)) - sdfRect(p - float2(0.0, 0.5)));
+    float2 normal = slope / max(length(slope), 0.001);
+
+    // the round edge of a thick glass: nothing in the middle, steeper and steeper to the edge
+    float bend = 1.0 - sqrt(max(1.0 - t * t, 0.0));
+    float2 offset = -normal * bend * bevel * strength;
+
+    color = sampleAt(fragCoord + offset);
+    color.r = sampleAt(fragCoord + offset * (1.0 - dispersion)).r;
+    color.b = sampleAt(fragCoord + offset * (1.0 + dispersion)).b;
+
+    // the light comes along one diagonal and leaves by the other side, as through a drop
+    float facing = dot(normal, light);
+    float edge = t * t * t;
+    shine = (0.25 * edge + 0.75 * edge * edge * edge) * glow * (facing > 0.0 ? facing * facing : 0.6 * facing * facing);
+    // the thin bright line along the very edge, on both sides of the diagonal
+    shine = min(shine + pow(t, 20.0) * glow * (0.12 + 0.4 * facing * facing), 0.9);
+    // on a white background the light can't be seen, the shade of the edge can
+    shade = (0.05 * edge + 0.09 * edge * edge * edge) * (1.0 - 0.5 * facing);
+  }
+
+  float luma = dot(color.rgb, float3(0.2126, 0.7152, 0.0722));
+  color.rgb = clamp(mix(float3(luma), color.rgb, saturation), 0.0, color.a);
+
+  color = foreground_color_premultiplied + color * (1.0 - foreground_color_premultiplied.a);
+  color.rgb *= 1.0 - shade * dot(color.rgb, float3(0.3333));
+  color.rgb += (color.a - color.rgb) * shine;
+  return half4(color);
+}
