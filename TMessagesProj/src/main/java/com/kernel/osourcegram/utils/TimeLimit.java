@@ -105,7 +105,7 @@ public final class TimeLimit {
     private static boolean isSlow(Object group) {
         int count = 0;
         for (Object other : slow.values()) {
-            if (other == group && ++count >= MAX_SLOW_IN_GROUP) {
+            if (group.equals(other) && ++count >= MAX_SLOW_IN_GROUP) {
                 return true;
             }
         }

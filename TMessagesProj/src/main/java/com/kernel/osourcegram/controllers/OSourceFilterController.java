@@ -3,6 +3,7 @@ package com.kernel.osourcegram.controllers;
 import com.kernel.osourcegram.utils.TimeLimit;
 import java.util.AbstractMap;
 import android.text.TextUtils;
+import androidx.annotation.Nullable;
 import com.kernel.osourcegram.OSourceConfig;
 import com.kernel.osourcegram.utils.OSourceMessageUtils;
 import com.kernel.osourcegram.utils.filters.OSourceFilterUtils;
@@ -70,17 +71,23 @@ public class OSourceFilterController extends BaseController {
     }
 
     /** An expression of the user may take forever on some text, and it is asked while the list is drawn. */
-    private static boolean matches(ReversiblePattern pattern, String text) {
-        final Boolean found = TimeLimit.run(new AbstractMap.SimpleImmutableEntry<>(pattern.pattern(), text), pattern.pattern(), 200,
+    @Nullable
+    private static Boolean matches(ReversiblePattern pattern, String text, long dialogId) {
+        // given up per chat: heavy texts of one sender must not turn the filter off for the others
+        final Boolean found = TimeLimit.run(new AbstractMap.SimpleImmutableEntry<>(pattern.pattern(), text),
+            new AbstractMap.SimpleImmutableEntry<>(pattern.pattern(), dialogId), 200,
             () -> pattern.pattern().matcher(text).find());
-        return found != null && found != pattern.reversed(); // without an answer the message stays
+        return found == null ? null : found != pattern.reversed();
     }
 
-    private boolean isFiltered(CharSequence charSequence, long j) {
+    /** null when some filter had no time to answer and no other one matched: such an answer must not be remembered. */
+    @Nullable
+    private Boolean isFiltered(CharSequence charSequence, long j) {
         if (TextUtils.isEmpty(charSequence)) {
             return false;
         }
         final String text = charSequence.toString();
+        boolean unknown = false;
         ArrayList<ReversiblePattern> patternsByDialogId = getOSourceFilterCacheController().getPatternsByDialogId(j);
         if (patternsByDialogId != null) {
             int size = patternsByDialogId.size();
@@ -88,7 +95,10 @@ public class OSourceFilterController extends BaseController {
             while (i < size) {
                 ReversiblePattern reversiblePattern = patternsByDialogId.get(i);
                 i++;
-                if (matches(reversiblePattern, text)) {
+                final Boolean matches = matches(reversiblePattern, text, j);
+                if (matches == null) {
+                    unknown = true;
+                } else if (matches) {
                     return true;
                 }
             }
@@ -103,13 +113,16 @@ public class OSourceFilterController extends BaseController {
                 i2++;
                 HashablePattern hashablePattern2 = hashablePattern;
                 if (exclusionsByDialogId == null || !exclusionsByDialogId.contains(hashablePattern2)) {
-                    if (matches(hashablePattern2.getReversiblePattern(), text)) {
+                    final Boolean matches = matches(hashablePattern2.getReversiblePattern(), text, j);
+                    if (matches == null) {
+                        unknown = true;
+                    } else if (matches) {
                         return true;
                     }
                 }
             }
         }
-        return false;
+        return unknown ? null : false;
     }
 
     public void invalidate(MessageObject messageObject) {
@@ -150,7 +163,10 @@ public class OSourceFilterController extends BaseController {
         if (boolIsFiltered != null) {
             return boolIsFiltered.booleanValue();
         }
-        boolean zIsFiltered = isFiltered(OSourceMessageUtils.extractAllText(messageObject, groupedMessages), messageObject.getDialogId());
+        final Boolean zIsFiltered = isFiltered(OSourceMessageUtils.extractAllText(messageObject, groupedMessages), messageObject.getDialogId());
+        if (zIsFiltered == null) {
+            return false; // asked again the next time
+        }
         osourceFilterCacheController.putFiltered(messageObject, groupedMessages, zIsFiltered);
         return zIsFiltered;
     }
@@ -167,6 +183,6 @@ public class OSourceFilterController extends BaseController {
             return false;
         }
         Boolean boolIsFiltered = getOSourceFilterCacheController().isFiltered(messageObject, null);
-        return boolIsFiltered != null ? boolIsFiltered.booleanValue() : isFiltered(OSourceMessageUtils.extractAllText(messageObject, null), messageObject.getDialogId());
+        return boolIsFiltered != null ? boolIsFiltered.booleanValue() : Boolean.TRUE.equals(isFiltered(OSourceMessageUtils.extractAllText(messageObject, null), messageObject.getDialogId()));
     }
 }
