@@ -93,8 +93,10 @@ public class OSourceMessagesController extends BaseController {
 
     public static void clear() {
         OSourceData.clearMessageDatabase();
-        for (int i = 0; i < UserConfig.getActivatedAccountsCount(); i++) {
-            getInstance(i).executor.shutdown();
+        for (OSourceMessagesController controller : Instance) { // the numbers of the accounts may have gaps
+            if (controller != null) {
+                controller.executor.shutdown();
+            }
         }
         Instance = new OSourceMessagesController[16];
     }

@@ -797,7 +797,7 @@ public abstract class OSourceHistoryHook {
             }
         });
         try {
-            countDownLatch.await();
+            OSourceLocalDatabaseUtils.awaitStorage(countDownLatch);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             OSourceLog.e("OSourceHistoryHook.getEntities.await", e);
@@ -1013,7 +1013,7 @@ public abstract class OSourceHistoryHook {
             }
         });
         try {
-            countDownLatch.await();
+            OSourceLocalDatabaseUtils.awaitStorage(countDownLatch);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             OSourceLog.e("OSourceHistoryHook.loadCachedReplies.await", e);

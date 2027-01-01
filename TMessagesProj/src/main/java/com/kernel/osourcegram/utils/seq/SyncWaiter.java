@@ -69,43 +69,23 @@ public abstract class SyncWaiter implements NotificationCenter.NotificationCente
             throw new IllegalStateException("NO NOTIFICATIONS SPECIFIED");
         }
         synchronized (this.subscriptionLock) {
-            if (!this.subscribed && !this.unsubscribed) {
-                this.subscribed = true;
-                if (Thread.currentThread() != ApplicationLoader.applicationHandler.getLooper().getThread()) {
-                    final CountDownLatch countDownLatch = new CountDownLatch(1);
-                    AndroidUtilities.runOnUIThread(new Runnable() {
-                        @Override
-                        public final void run() {
-                            SyncWaiter.this.onSubscribe0(countDownLatch);
-                        }
-                    });
-                    try {
-                        countDownLatch.await();
-                        return;
-                    } catch (InterruptedException unused) {
-                        Thread.currentThread().interrupt();
-                        unsubscribe();
-                        return;
-                    }
-                }
-                synchronized (this.subscriptionLock) {
-                    try {
-                        if (this.unsubscribed) {
-                            return;
-                        }
-                        ArrayList<Integer> arrayList = this.notifications;
-                        int size = arrayList.size();
-                        int i = 0;
-                        while (i < size) {
-                            Integer num = arrayList.get(i);
-                            i++;
-                            NotificationCenter.getInstance(this.currentAccount).addObserver(this, num.intValue());
-                        }
-                    } catch (Throwable th) {
-                        throw th;
-                    }
-                }
+            if (this.subscribed || this.unsubscribed) {
+                return;
             }
+            this.subscribed = true;
+        }
+        final CountDownLatch countDownLatch = new CountDownLatch(1);
+        if (Thread.currentThread() == ApplicationLoader.applicationHandler.getLooper().getThread()) {
+            onSubscribe0(countDownLatch);
+            return;
+        }
+        AndroidUtilities.runOnUIThread(() -> onSubscribe0(countDownLatch));
+        try {
+            // without the lock: the UI thread takes it to add the observers
+            countDownLatch.await(30L, TimeUnit.SECONDS);
+        } catch (InterruptedException unused) {
+            Thread.currentThread().interrupt();
+            unsubscribe();
         }
     }
 

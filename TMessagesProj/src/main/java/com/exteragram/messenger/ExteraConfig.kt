@@ -535,6 +535,10 @@ private fun applyIosIcons() {
 
 /** Once, with the liquid glass on: the look of iOS for what the user hasn't set. Every one of them can be set back. */
 private fun applyIosDefaults() {
+    if (liquidGlass && !preferences.contains("iosChatDefaultsApplied")) {
+        if (!preferences.contains("removeMessageTail")) removeMessageTail = false
+        editor.putBoolean("iosChatDefaultsApplied", true).apply()
+    }
     if (preferences.contains("iosDefaultsApplied")) return
     if (!liquidGlass) return
     if (!preferences.contains("centerTitle")) centerTitle = true

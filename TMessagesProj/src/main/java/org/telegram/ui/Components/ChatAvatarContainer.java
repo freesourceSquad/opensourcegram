@@ -710,7 +710,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         final int width = MeasureSpec.getSize(widthMeasureSpec);
-        final int availableWidth = width - dp((avatarImageView.getVisibility() == VISIBLE ? avatarSizeInDp + 12 : 0) + 16);
+        final int availableWidth = width - dp(avatarSeparate ? 60 : (avatarImageView.getVisibility() == VISIBLE ? avatarSizeInDp + 12 : 0) + 16);
         final int avatarSize = ChatHeaderUiHelper.getAvatarSizePx(avatarSizeInDp);
         avatarImageView.measure(MeasureSpec.makeMeasureSpec(avatarSize, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(avatarSize, MeasureSpec.EXACTLY));
         titleTextView.measure(MeasureSpec.makeMeasureSpec(availableWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(24 + 8), MeasureSpec.AT_MOST));
@@ -905,6 +905,27 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
      * The layout stays as it is, only the translations change, so that they follow the pill while its width animates.
      */
     public void setGlassPillWidth(int pillWidth, int pillSize) {
+        setGlassPillWidth(pillWidth, pillSize, 0f, 0f);
+    }
+
+    private boolean avatarSeparate;
+
+    /** With the avatar out of the pill, on its own glass. */
+    public void setAvatarSeparate(boolean separate) {
+        if (avatarSeparate != separate) {
+            avatarSeparate = separate;
+            post(() -> {
+                requestLayout();
+                checkActionBar(false);
+            });
+        }
+    }
+
+    /**
+     * @param separate how far the avatar is out of the pill
+     * @param avatarGlassLeft the left end of the avatar's own round glass, in this view
+     */
+    public void setGlassPillWidth(int pillWidth, int pillSize, float separate, float avatarGlassLeft) {
         if (!glassMode || !IosStyle.isEnabled()) {
             return;
         }
@@ -912,7 +933,8 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         final int pillLeft = -getGlassPillContentLeft(pillSize);
         final int avatarWidth = hasAvatar ? avatarImageView.getMeasuredWidth() : 0;
         final int avatarInset = hasAvatar ? avatarImageView.getLeft() - pillLeft : 0;
-        final float avatarShift = hasAvatar ? pillWidth - avatarInset * 2 - avatarWidth : 0;
+        final float avatarShift = hasAvatar ? AndroidUtilities.lerp(pillWidth - avatarInset * 2 - avatarWidth,
+            avatarGlassLeft + (pillSize - avatarWidth) / 2f - avatarImageView.getLeft(), separate) : 0;
         shiftX(avatarImageView, avatarShift);
         shiftX(communityItem, avatarShift);
         shiftX(timeItem, avatarShift);
@@ -920,7 +942,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         shiftX(starFgItem, avatarShift);
 
         final float textLeft = pillLeft + dp(12);
-        final float textRight = pillLeft + pillWidth - (hasAvatar ? avatarInset + avatarWidth + dp(8) : dp(12));
+        final float textRight = pillLeft + pillWidth - (hasAvatar ? AndroidUtilities.lerp(avatarInset + avatarWidth + dp(8), dp(12), separate) : dp(12));
         centerText(titleTextView, textLeft, textRight);
         centerText(titleTextLargerCopyView.get(), textLeft, textRight);
         centerText(subtitleTextView, textLeft, textRight);
@@ -1963,7 +1985,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         if (subtitleTextView != null) {
             width = Math.max(width, subtitleTextView.getExactWidthIncludeDrawables());
         }
-        if (hasVisibleAvatar()) {
+        if (avatarSeparate) {
+            width += dp(30);
+        } else if (hasVisibleAvatar()) {
             width += dp(avatarSizeInDp + 16 + ChatHeaderUiHelper.getGlassPillExtraRightPaddingDp());
         } else {
             width += dp(34);

@@ -6,13 +6,14 @@ import com.kernel.osourcegram.OSourceConstants;
 import com.kernel.osourcegram.database.OSourceData;
 import com.kernel.osourcegram.database.entities.RegexFilter;
 import com.kernel.osourcegram.database.entities.RegexFilterGlobalExclusion;
+import com.kernel.osourcegram.utils.OSourceLog;
 import com.kernel.osourcegram.utils.ThreadSafeLongSparseArray;
 import com.kernel.osourcegram.utils.filters.HashablePattern;
 import com.kernel.osourcegram.utils.filters.ReversiblePattern;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import org.telegram.messenger.BaseController;
 import org.telegram.messenger.MessageObject;
@@ -21,11 +22,11 @@ import org.telegram.messenger.UserConfig;
 
 public class OSourceFilterCacheController extends BaseController {
     private static final OSourceFilterCacheController[] Instance = new OSourceFilterCacheController[16];
-    private LongSparseArray<HashSet<HashablePattern>> exclusionsByDialogId;
-    private ThreadSafeLongSparseArray<HashMap<Long, Boolean>> filteredGroups;
-    private ThreadSafeLongSparseArray<HashMap<Integer, Boolean>> filteredMessages;
-    private LongSparseArray<ArrayList<ReversiblePattern>> patternsByDialogId;
-    private ArrayList<HashablePattern> sharedPatterns;
+    private volatile LongSparseArray<HashSet<HashablePattern>> exclusionsByDialogId;
+    private volatile ThreadSafeLongSparseArray<ConcurrentHashMap<Long, Boolean>> filteredGroups;
+    private volatile ThreadSafeLongSparseArray<ConcurrentHashMap<Integer, Boolean>> filteredMessages;
+    private volatile LongSparseArray<ArrayList<ReversiblePattern>> patternsByDialogId;
+    private volatile ArrayList<HashablePattern> sharedPatterns;
 
     public OSourceFilterCacheController(int i) {
         super(i);
@@ -82,7 +83,7 @@ public class OSourceFilterCacheController extends BaseController {
     }
 
     private Boolean isFilteredGroup(MessageObject messageObject, MessageObject.GroupedMessages groupedMessages) {
-        HashMap<Long, Boolean> map;
+        ConcurrentHashMap<Long, Boolean> map;
         if (groupedMessages == null || (map = this.filteredGroups.get(messageObject.getDialogId())) == null || map.isEmpty()) {
             return null;
         }
@@ -90,7 +91,7 @@ public class OSourceFilterCacheController extends BaseController {
     }
 
     private Boolean isFilteredSingle(MessageObject messageObject) {
-        HashMap<Integer, Boolean> map = this.filteredMessages.get(messageObject.getDialogId());
+        ConcurrentHashMap<Integer, Boolean> map = this.filteredMessages.get(messageObject.getDialogId());
         if (map == null || map.isEmpty()) {
             return null;
         }
@@ -106,7 +107,14 @@ public class OSourceFilterCacheController extends BaseController {
                 LongSparseArray<ArrayList<ReversiblePattern>> longSparseArray = new LongSparseArray<>();
                 for (RegexFilter regexFilter : all) {
                     if (regexFilter.enabled && !TextUtils.isEmpty(regexFilter.text)) {
-                        Pattern patternCompile = Pattern.compile(regexFilter.text, regexFilter.caseInsensitive ? 10 : 8);
+                        final Pattern patternCompile;
+                        try {
+                            patternCompile = Pattern.compile(regexFilter.text, regexFilter.caseInsensitive ? 10 : 8);
+                        } catch (Exception e) {
+                            // an imported filter may be broken, the others still work
+                            OSourceLog.e(e);
+                            continue;
+                        }
                         Long l = regexFilter.dialogId;
                         if (l != null) {
                             ArrayList<ReversiblePattern> arrayList2 = longSparseArray.get(l.longValue());
@@ -159,11 +167,11 @@ public class OSourceFilterCacheController extends BaseController {
     }
 
     public void invalidate(MessageObject messageObject) {
-        HashMap<Integer, Boolean> map = this.filteredMessages.get(messageObject.getDialogId());
+        ConcurrentHashMap<Integer, Boolean> map = this.filteredMessages.get(messageObject.getDialogId());
         if (map != null) {
             map.remove(Integer.valueOf(messageObject.getId()));
         }
-        HashMap<Long, Boolean> map2 = this.filteredGroups.get(messageObject.getDialogId());
+        ConcurrentHashMap<Long, Boolean> map2 = this.filteredGroups.get(messageObject.getDialogId());
         if (map2 != null) {
             map2.remove(Long.valueOf(messageObject.getGroupId()));
         }
@@ -175,9 +183,9 @@ public class OSourceFilterCacheController extends BaseController {
     }
 
     public void putFiltered(MessageObject messageObject, MessageObject.GroupedMessages groupedMessages, boolean z) {
-        HashMap<Integer, Boolean> map = this.filteredMessages.get(messageObject.getDialogId());
+        ConcurrentHashMap<Integer, Boolean> map = this.filteredMessages.get(messageObject.getDialogId());
         if (map == null) {
-            map = new HashMap<>();
+            map = new ConcurrentHashMap<>();
             this.filteredMessages.put(messageObject.getDialogId(), map);
         }
         map.put(Integer.valueOf(messageObject.getId()), Boolean.valueOf(z));
@@ -185,9 +193,9 @@ public class OSourceFilterCacheController extends BaseController {
         if (groupId == 0) {
             return;
         }
-        HashMap<Long, Boolean> map2 = this.filteredGroups.get(messageObject.getDialogId());
+        ConcurrentHashMap<Long, Boolean> map2 = this.filteredGroups.get(messageObject.getDialogId());
         if (map2 == null) {
-            map2 = new HashMap<>();
+            map2 = new ConcurrentHashMap<>();
             this.filteredGroups.put(messageObject.getDialogId(), map2);
         }
         map2.put(Long.valueOf(groupId), Boolean.valueOf(z));

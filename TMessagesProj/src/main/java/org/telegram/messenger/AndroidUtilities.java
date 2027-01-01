@@ -237,13 +237,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -251,8 +247,6 @@ import java.util.zip.GZIPOutputStream;
 
 import me.vkryl.core.BitwiseUtils;
 
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ThreadPoolExecutor;
 public class AndroidUtilities {
     public final static int REPLACING_TAG_TYPE_LINK = 0;
     public final static int REPLACING_TAG_TYPE_BOLD = 1;
@@ -1439,7 +1433,9 @@ public class AndroidUtilities {
         if (plainText == null || containsUnsupportedCharacters(plainText) || mask == 0) {
             return false;
         }
-        boolean success = doSafe(() -> addLinks(newText, plainText, mask, internalOnly, removeOldReplacements));
+        boolean success = Boolean.TRUE.equals(com.kernel.osourcegram.utils.TimeLimit.run(plainText, null,
+                Thread.currentThread() == Looper.getMainLooper().getThread() ? 100 : 200,
+                () -> addLinks(newText, plainText, mask, internalOnly, removeOldReplacements)));
         if (success) {
             URLSpan[] oldSpans = text.getSpans(0, text.length(), URLSpan.class);
             for (int i = 0; i < oldSpans.length; ++i) {
@@ -1449,40 +1445,6 @@ public class AndroidUtilities {
             for (int i = 0; i < newSpans.length; ++i) {
                 text.setSpan(newSpans[i], newText.getSpanStart(newSpans[i]), newText.getSpanEnd(newSpans[i]), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
-        }
-        return success;
-    }
-
-    public static boolean doSafe(Utilities.Callback0Return<Boolean> runnable) {
-        return doSafe(runnable, 200);
-    }
-    private static final ExecutorService LINK_EXECUTOR = new ThreadPoolExecutor(
-            ConnectionsManager.CPU_COUNT,
-            ConnectionsManager.CPU_COUNT,
-            60L, TimeUnit.SECONDS,
-            new LinkedBlockingQueue<>(100),
-            new ThreadPoolExecutor.DiscardPolicy()
-    );
-    public static boolean doSafe(Utilities.Callback0Return<Boolean> runnable, int timeout) {
-        Callable<Boolean> task = () -> {
-            try {
-                return runnable.run();
-            } catch (Exception e) {
-                FileLog.e(e);
-                return false;
-            }
-        };
-        boolean success = false;
-        Future<Boolean> future = null;
-        try {
-            future = LINK_EXECUTOR.submit(task);
-            success = future.get(timeout, TimeUnit.MILLISECONDS);
-        } catch (TimeoutException ex) {
-            if (future != null) {
-                future.cancel(true);
-            }
-        } catch (Exception ex) {
-            FileLog.e(ex);
         }
         return success;
     }

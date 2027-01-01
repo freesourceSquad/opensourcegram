@@ -71,10 +71,34 @@ public abstract class OSourceMessageSnapshots {
         return System.nanoTime() / 1000000;
     }
 
-    public static void $r8$lambda$sfFxObnY9ApzDVICOxRZ9D5tAdE(SaveMessageRequest saveMessageRequest, int i) {
-        ArrayList arrayList = new ArrayList();
-        arrayList.add(Integer.valueOf(saveMessageRequest.getMessageId()));
-        NotificationCenter.getInstance(i).postNotificationName(OSourceConstants.MESSAGES_DELETED_NOTIFICATION, Long.valueOf(saveMessageRequest.getDialogId()), arrayList);
+    private static final java.util.HashMap<Integer, LongSparseArray<ArrayList<Integer>>> pendingNotifications = new java.util.HashMap<>();
+
+    /** The chat hears of all the messages deleted by now at once: after a long sleep there are hundreds of them. */
+    private static void notifyDeleted(int account, long dialogId, int messageId) {
+        synchronized (pendingNotifications) {
+            LongSparseArray<ArrayList<Integer>> byDialog = pendingNotifications.get(account);
+            final boolean posted = byDialog != null;
+            if (!posted) {
+                pendingNotifications.put(account, byDialog = new LongSparseArray<>());
+            }
+            ArrayList<Integer> ids = byDialog.get(dialogId);
+            if (ids == null) {
+                byDialog.put(dialogId, ids = new ArrayList<>());
+            }
+            ids.add(messageId);
+            if (posted) {
+                return;
+            }
+        }
+        AndroidUtilities.runOnUIThread(() -> {
+            final LongSparseArray<ArrayList<Integer>> byDialog;
+            synchronized (pendingNotifications) {
+                byDialog = pendingNotifications.remove(account);
+            }
+            for (int a = 0; byDialog != null && a < byDialog.size(); a++) {
+                NotificationCenter.getInstance(account).postNotificationName(OSourceConstants.MESSAGES_DELETED_NOTIFICATION, (Long) byDialog.keyAt(a), byDialog.valueAt(a));
+            }
+        });
     }
 
     public static void deleteLocal(final int i, final long j, ArrayList<Integer> arrayList, ArrayList<Long> arrayList2, boolean z) {
@@ -156,11 +180,6 @@ public abstract class OSourceMessageSnapshots {
     private static void saveDeleted(final int i, final SaveMessageRequest saveMessageRequest, int i2) {
         saveMessageRequest.setRequestCatchTime(i2);
         OSourceMessagesController.getInstance(i).onMessageDeleted(saveMessageRequest);
-        AndroidUtilities.runOnUIThread(new Runnable() {
-            @Override
-            public final void run() {
-                OSourceMessageSnapshots.$r8$lambda$sfFxObnY9ApzDVICOxRZ9D5tAdE(saveMessageRequest, i);
-            }
-        });
+        notifyDeleted(i, saveMessageRequest.getDialogId(), saveMessageRequest.getMessageId());
     }
 }

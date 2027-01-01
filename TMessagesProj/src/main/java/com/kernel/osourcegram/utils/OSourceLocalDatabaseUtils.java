@@ -10,6 +10,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicReference;
 import org.telegram.SQLite.SQLiteCursor;
 import org.telegram.SQLite.SQLiteDatabase;
+import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.UserConfig;
 import org.telegram.tgnet.NativeByteBuffer;
@@ -278,6 +279,15 @@ public abstract class OSourceLocalDatabaseUtils {
         };
     }
 
+    /** The screen waits for the storage only for a while, it may be busy with the updates of the whole night. */
+    static void awaitStorage(CountDownLatch latch) throws InterruptedException {
+        if (Thread.currentThread() != ApplicationLoader.applicationHandler.getLooper().getThread()) {
+            latch.await();
+        } else if (!latch.await(2, java.util.concurrent.TimeUnit.SECONDS)) {
+            OSourceLog.w("the storage is busy, went on without it");
+        }
+    }
+
     private static Pair<Integer, Integer> runOnStorageQueue(MessagesStorage messagesStorage, final StorageQuery<Pair<Integer, Integer>> storageQuery) {
         if (Thread.currentThread() == messagesStorage.getStorageQueue()) {
             return storageQuery.run();
@@ -291,7 +301,7 @@ public abstract class OSourceLocalDatabaseUtils {
             }
         });
         try {
-            countDownLatch.await();
+            awaitStorage(countDownLatch);
         } catch (InterruptedException unused) {
             Thread.currentThread().interrupt();
         }

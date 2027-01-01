@@ -280,8 +280,8 @@ public class LocaleUtils {
     }
 
     public static void parseMarkdownLinks(CharSequence[] message, Runnable onClick) {
-        if (message == null || message.length == 0 || message[0] == null) {
-            return;
+        if (message == null || message.length == 0 || message[0] == null || TextUtils.indexOf(message[0], "](") < 0) {
+            return; // the expression is heavy and it runs on every sent message
         }
         Spannable spannable = message[0] instanceof Spannable ? (Spannable) message[0] : Spannable.Factory.getInstance().newSpannable(message[0].toString());
         Matcher matcher = MARKDOWN_LINK_PATTERN.matcher(spannable);

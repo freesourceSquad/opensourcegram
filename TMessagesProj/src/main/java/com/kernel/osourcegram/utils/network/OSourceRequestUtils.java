@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.telegram.tlgen.*;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.AndroidUtilities;
@@ -58,7 +59,7 @@ public abstract class OSourceRequestUtils {
 
     public static void $r8$lambda$AyvxCTLPbXanm1IzCH05ae80tE4(HashMap map) {
         HashMap<Long, String> map2 = new HashMap<Long, String>(map);
-        while (!map2.isEmpty()) {
+        for (int attempt = 0; attempt < 5 && !map2.isEmpty(); attempt++) {
             for (Map.Entry<Long, String> entry : new HashMap<>(map2).entrySet()) {
                 final Long l = (Long) entry.getKey();
                 final String str = (String) entry.getValue();
@@ -76,7 +77,7 @@ public abstract class OSourceRequestUtils {
                     }
                 });
                 try {
-                    countDownLatch.await();
+                    countDownLatch.await(60L, TimeUnit.SECONDS);
                 } catch (InterruptedException unused) {
                 }
                 if (zArr[0]) {
@@ -957,7 +958,7 @@ public abstract class OSourceRequestUtils {
             }
         });
         try {
-            countDownLatch.await();
+            countDownLatch.await(60L, TimeUnit.SECONDS);
         } catch (InterruptedException unused) {
         }
         if (zArr[0]) {

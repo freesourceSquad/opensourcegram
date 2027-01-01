@@ -262,6 +262,146 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
     }
 
+    /* The header of iOS: the title in the middle of the screen and the avatar on a round glass of its own at the right. */
+
+    private boolean separateAvatarAllowed;
+    private View avatarMenuItem;
+    private AvatarButton avatarButton;
+    private final BoolAnimator animatorSeparateAvatar = new BoolAnimator(0, this, CubicBezierInterpolator.EASE_OUT_QUINT, 380);
+
+    /**
+     * @param menuItem the item with the menu of the chat, it is under the avatar: a long press opens its menu. When
+     * something else is in the menu and this item isn't, the avatar stays in the pill of the title.
+     */
+    public void setSeparateAvatar(View menuItem) {
+        separateAvatarAllowed = true;
+        avatarMenuItem = menuItem;
+        if (avatarButton == null) {
+            avatarButton = new AvatarButton(getContext());
+            addView(avatarButton, LayoutHelper.createFrame(46, 50, Gravity.RIGHT | Gravity.BOTTOM));
+        }
+        ((MarginLayoutParams) avatarButton.getLayoutParams()).rightMargin = glassPadding;
+        checkSeparateAvatar(false);
+    }
+
+    private void checkSeparateAvatar(boolean animated) {
+        if (!separateAvatarAllowed || chatAvatarContainer == null || menu == null
+                || isSearchFieldVisible || searchFactor > 0 || actionModeVisible || menu.searchFieldVisible()) {
+            return; // it comes back to the same place
+        }
+        View last = null;
+        for (int i = 0, count = menu.getChildCount(); i < count; i++) {
+            final View child = menu.getChildAt(i);
+            if (child.getVisibility() == VISIBLE && child.getLayoutParams().width != 0) {
+                last = child;
+            }
+        }
+        final boolean separate = chatAvatarContainer.hasVisibleAvatar() && (last == null || last == avatarMenuItem || menu.getVisibility() != VISIBLE);
+        if (avatarMenuItem instanceof ActionBarMenuItem && ((ActionBarMenuItem) avatarMenuItem).getIconView() != null) {
+            ((ActionBarMenuItem) avatarMenuItem).getIconView().setVisibility(separate ? INVISIBLE : VISIBLE);
+        }
+        if (animatorSeparateAvatar.getValue() != separate) {
+            animatorSeparateAvatar.setValue(separate, animated);
+            chatAvatarContainer.setAvatarSeparate(separate);
+        }
+    }
+
+    private float getSeparateAvatarFactor() {
+        return chatAvatarContainer == null ? 0f : animatorSeparateAvatar.getFloatValue();
+    }
+
+    /** Over the avatar and the item of the menu: a tap is for the avatar (the profile or its stories), a long press opens the menu. */
+    private class AvatarButton extends View {
+
+        private float downX, downY;
+        private boolean longPressed, avatarTouched;
+        private final Runnable longPress = () -> {
+            longPressed = true;
+            cancelAvatar();
+            if (avatarMenuItem != null && avatarMenuItem.getVisibility() == VISIBLE && avatarMenuItem.isClickable()) {
+                performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                avatarMenuItem.callOnClick();
+            }
+        };
+
+        AvatarButton(Context context) {
+            super(context);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO); // the avatar and the menu are there themselves
+        }
+
+        private View avatar() {
+            return chatAvatarContainer.getAvatarImageView();
+        }
+
+        private void send(MotionEvent event, int action) {
+            final MotionEvent copy = MotionEvent.obtain(event);
+            copy.setAction(action);
+            copy.offsetLocation((avatar().getWidth() - getWidth()) / 2f, (avatar().getHeight() - getHeight()) / 2f);
+            final boolean handled = avatar().dispatchTouchEvent(copy);
+            if (action == MotionEvent.ACTION_DOWN) {
+                avatarTouched = handled;
+            }
+            copy.recycle();
+        }
+
+        private void cancelAvatar() {
+            if (avatarTouched) {
+                avatarTouched = false;
+                final MotionEvent cancel = MotionEvent.obtain(0, android.os.SystemClock.uptimeMillis(), MotionEvent.ACTION_CANCEL, 0, 0, 0);
+                avatar().dispatchTouchEvent(cancel);
+                cancel.recycle();
+            }
+            avatar().animate().scaleX(1f).scaleY(1f).setDuration(220).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).start();
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            final int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                if (chatAvatarContainer == null || !animatorSeparateAvatar.getValue() || chatAvatarContainer.ignoreTouches
+                        || searchFactor > 0 || isSearchFieldVisible || actionModeVisible) {
+                    return false;
+                }
+                downX = event.getX();
+                downY = event.getY();
+                longPressed = false;
+                send(event, MotionEvent.ACTION_DOWN);
+                avatar().animate().scaleX(0.92f).scaleY(0.92f).setDuration(120).start();
+                postDelayed(longPress, android.view.ViewConfiguration.getLongPressTimeout());
+                return true;
+            }
+            if (longPressed || chatAvatarContainer == null) {
+                return true;
+            }
+            if (action == MotionEvent.ACTION_MOVE) {
+                if (Math.abs(event.getX() - downX) > dp(16) || Math.abs(event.getY() - downY) > dp(16)) {
+                    removeCallbacks(longPress);
+                    longPressed = true;
+                    cancelAvatar();
+                }
+            } else if (action == MotionEvent.ACTION_UP) {
+                removeCallbacks(longPress);
+                if (avatarTouched) {
+                    avatarTouched = false;
+                    send(event, MotionEvent.ACTION_UP);
+                } else if (chatAvatarContainer.isClickable()) {
+                    chatAvatarContainer.callOnClick();
+                }
+                cancelAvatar();
+            } else if (action == MotionEvent.ACTION_CANCEL) {
+                removeCallbacks(longPress);
+                cancelAvatar();
+            }
+            return true;
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            removeCallbacks(longPress);
+        }
+    }
+
     private float sideButtonsOffset;
 
     public void setSideButtonsOffset(float offset) {
@@ -2956,13 +3096,14 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return;
         }
 
+        checkSeparateAvatar(animated);
         final boolean hasAvatar = chatAvatarContainer.hasVisibleAvatar();
         int visualWidth = chatAvatarContainer.getVisualWidth();
         if (hasAvatar) {
             //visualWidth = Math.max(visualWidth, dp(168));
         }
 
-        final int width = Math.min(getMeasuredWidth() - dp(6 + 46 + 6 + 6 + 46 + 6), visualWidth);
+        final int width = Math.min(getMeasuredWidth() - (glassPadding + getGlassPillGap() + dp(46)) * 2, visualWidth);
         if (animated) {
             if (animatorAvatarContainerWidth.getToFactor() != width) {
                 animatorAvatarContainerWidth.animateTo(width);
@@ -3008,6 +3149,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private boolean isAnimationsAllowed;
 
     public void checkMenuItemsWidth() {
+        checkSeparateAvatar(isAnimationsAllowed);
         final int defaultMenuWidth = Math.max(0, menu != null ? (int) menu.getItemsWidth() - dp(1) - dp(1) : 0);
         final int actionMenuWidth = Math.max(0, actionMode != null ? actionMode.getItemsWidth() - dp(1) - dp(1) : 0);
         final int searchMenuWidth = dp(46);
@@ -3099,6 +3241,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         final int b = t + s + p * 2;
 
         final boolean searchMorph = isGlassSearchMorph() && searchFieldVisibleAlpha > 0f;
+        final float separateAvatar = getSeparateAvatarFactor();
+        final float avatarGlass = separateAvatar * (1f - Math.max(searchFactor, actionModeFactor));
         final float middlePillAlpha = glassOnlyBack ? 0f : (drawGlassMiddlePill || searchMorph ? 1f : Math.max(searchFactor, searchFieldVisibleAlpha));
         if (glassDrawable != null && middlePillAlpha > 0f && drawGlassTitle && centerTitleAndGlass && titleTextView[0] != null && titleTextView[0].getVisibility() == View.VISIBLE) {
             final int titleWidth = (int) Math.ceil(titleTextView[0].getTextWidth()) + p * 2 + dp(48);
@@ -3110,7 +3254,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
         } else if (glassDrawable != null && middlePillAlpha > 0f && drawGlassTitle) {
             final int menuWidthWithPadding = menuWidth + ((hasForcedMenuWidth || hasForcedMenuMinWidth) ? (menuWidth > 0 ? g : 0) : (int) (g * animatorHasMenuItems.getFloatValue()));
-            final int rightOffset = lerp(menuWidthWithPadding, Math.max(menuWidthWithPadding, g + s), chatAvatarContainer == null ? 0f : 1f - animatorAvatarContainerHasAvatar.getFloatValue());
+            final int rightOffset = lerp(menuWidthWithPadding, Math.max(menuWidthWithPadding, g + s), chatAvatarContainer == null ? 0f : Math.max(avatarGlass, 1f - animatorAvatarContainerHasAvatar.getFloatValue()));
 
             final int leftDefault = lerp(hasBackButton ? s + g : 0, s + g, chatAvatarContainer == null? 0f : 1f - animatorAvatarContainerHasAvatar.getFloatValue());
             final int rightDefault = getWidth() - rightOffset;
@@ -3118,14 +3262,17 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             final int left, right;
             if (chatAvatarContainer != null) {
                 final int width = lerp(Math.min(widthDefault, (int) animatorAvatarContainerWidth.getFactor() + p * 2), widthDefault, Math.max(searchFactor, actionModeFactor));
-                left = (rightDefault + leftDefault - width) / 2;
+                // in the middle of the screen, when there is enough place for it
+                left = lerp((rightDefault + leftDefault - width) / 2,
+                    Math.max(leftDefault, Math.min(rightDefault - width, (getWidth() - width) / 2)), separateAvatar);
                 right = left + width;
 
                 final float translationX = left + p
                     + chatAvatarContainer.getGlassPillContentLeft(s)
                     - ((MarginLayoutParams)(chatAvatarContainer.getLayoutParams())).leftMargin;
                 chatAvatarContainer.setTranslationX(translationX);
-                chatAvatarContainer.setGlassPillWidth(width - p * 2, s);
+                chatAvatarContainer.setGlassPillWidth(width - p * 2, s, separateAvatar,
+                    getWidth() - p - s - sideButtonsOffset - chatAvatarContainer.getLeft() - translationX);
                 chatAvatarContainer.setPivotX((chatAvatarContainer.getMeasuredWidth()) / 2f - translationX );
             } else if (searchMorph) {
                 left = lerp(getWidth() - Math.max(s, menuWidth) - p * 2, leftDefault, searchFieldVisibleAlpha);
@@ -3148,10 +3295,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             glassDrawableBack.setBounds(o, t, s + p * 2 + o, b);
             glassDrawableBack.draw(canvas);
         }
-        if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !searchMorph && !isMenuPillInOverlay()) {
+        if (glassDrawableMenu != null && (menuWidth > 0 || avatarGlass > 0f) && !glassOnlyBack && !doNotDrawGlassMenu && !searchMorph && !isMenuPillInOverlay()) {
             final int o = Math.round(sideButtonsOffset);
             glassDrawableMenu.setBounds(getWidth() - Math.max(s, menuWidth) - p * 2 - o, t, getWidth() - o, b);
-            glassDrawableMenu.setAlpha(hasForcedMenuWidth ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
+            glassDrawableMenu.setAlpha(hasForcedMenuWidth ? 255 : (int) (255 * Math.max(avatarGlass, animatorHasMenuItems.getFloatValue())));
             glassDrawableMenu.draw(canvas);
         }
 

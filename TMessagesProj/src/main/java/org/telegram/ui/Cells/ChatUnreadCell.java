@@ -40,11 +40,32 @@ public class ChatUnreadCell extends FrameLayout implements Theme.Colorable {
         textView.setGravity(Gravity.CENTER);
         textView.setTextColor(getColor(Theme.key_chat_unreadMessagesStartText));
         textView.setTypeface(AndroidUtilities.bold());
+        if (strip) {
+            textView.setTextSize(13);
+            setWillNotDraw(false);
+        }
         addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 32, 0, 32, 0));
         if (Theme.isCompactMode(resourcesProvider)) {
             // compact mode: the accent colours, as in the official app
             textView.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(50), getColor(Theme.key_featuredStickers_addButton)));
             textView.setTextColor(getColor(Theme.key_featuredStickers_buttonText));
+        }
+        if (strip) {
+            stripPaint.setColor(getColor(Theme.isCompactMode(resourcesProvider) ? Theme.key_featuredStickers_addButton : Theme.key_chat_unreadMessagesStartBackground));
+            textView.setBackground(null);
+        }
+    }
+
+    // on iOS it is a strip from edge to edge
+    private final boolean strip = com.kernel.osourcegram.glass.IosStyle.isEnabled();
+    private final android.graphics.Paint stripPaint = new android.graphics.Paint();
+
+    @Override
+    protected void onDraw(android.graphics.Canvas canvas) {
+        super.onDraw(canvas);
+        if (strip) {
+            final float cy = getHeight() / 2f, h = AndroidUtilities.dpf2(12.5f);
+            canvas.drawRect(0, cy - h, getWidth(), cy + h, stripPaint);
         }
     }
 
@@ -58,7 +79,7 @@ public class ChatUnreadCell extends FrameLayout implements Theme.Colorable {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        super.onMeasure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(46), MeasureSpec.EXACTLY));
+        super.onMeasure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(strip ? 41 : 46), MeasureSpec.EXACTLY));
     }
 
     private int getColor(int key) {
@@ -74,7 +95,12 @@ public class ChatUnreadCell extends FrameLayout implements Theme.Colorable {
             final int backgroundColor = getColor(Theme.key_chat_unreadMessagesStartBackground);
             if (backgroundColor != themedBackgroundColor) {
                 themedBackgroundColor = backgroundColor;
-                textView.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(50), backgroundColor));
+                if (strip) {
+                    stripPaint.setColor(backgroundColor);
+                    invalidate();
+                } else {
+                    textView.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(50), backgroundColor));
+                }
             }
             textView.setTextColor(getColor(Theme.key_chat_unreadMessagesStartText));
         } catch (Exception e) {

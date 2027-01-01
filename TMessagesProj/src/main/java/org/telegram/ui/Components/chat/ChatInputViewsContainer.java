@@ -32,6 +32,8 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
     public static final int INPUT_KEYBOARD_RADIUS = 20;
 
     public static final int INPUT_BUBBLE_BOTTOM = 9;
+    /** The field is that much farther from the edges on iOS. */
+    public static final int IOS_SIDE_MARGIN = 9;
 
     private WindowInsetsProvider windowInsetsProvider;
 
@@ -358,6 +360,11 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
             getMeasuredWidth() - Math.round(inputBubbleOffsetRight),
             inputBubbleHeightRound
         );
+        if (islandSplit != null && islandSplitView.getVisibility() == VISIBLE) {
+            final int side = Math.round(dp(IOS_SIDE_MARGIN) * islandSplitView.getAlpha());
+            tmpRect.left += side;
+            tmpRect.right -= side;
+        }
         tmpRect.inset(0, -dp(7));
         tmpRect.offset(0, blurTop + (int) bubbleInputTranlationY);
 

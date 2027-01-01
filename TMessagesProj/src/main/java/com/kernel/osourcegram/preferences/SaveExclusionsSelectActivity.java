@@ -826,7 +826,7 @@ public final class SaveExclusionsSelectActivity extends BaseFragment implements 
             }
         });
         try {
-            countDownLatch.await();
+            countDownLatch.await(2, java.util.concurrent.TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             OSourceLog.e(e);
         }

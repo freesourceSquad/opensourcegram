@@ -61,21 +61,16 @@ public class OSourceSpyController extends BaseController {
             updateInterfaces();
         }
     }
-    public void onSaveOnlineActivity2() {
-        getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, Integer.valueOf(MessagesController.UPDATE_MASK_STATUS));
-    }
     public void onSaveOnlineActivity3(int i, long j) {
         if (j == 0 || !saveOnlineActivity(j, i)) {
             return;
         }
-        AndroidUtilities.runOnUIThread(new Runnable() {
-            @Override
-            public final void run() {
-                OSourceSpyController.this.onSaveOnlineActivity2();
-            }
-        });
+        updateInterfaces();
     }
+    private final java.util.concurrent.atomic.AtomicBoolean interfacesUpdatePosted = new java.util.concurrent.atomic.AtomicBoolean();
+
     public void onUpdateInterfaces5() {
+        interfacesUpdatePosted.set(false);
         NotificationCenter.getInstance(this.currentAccount).postNotificationName(NotificationCenter.updateInterfaces, Integer.valueOf(MessagesController.UPDATE_MASK_STATUS));
     }
 
@@ -205,7 +200,14 @@ public class OSourceSpyController extends BaseController {
             SpyLastSeen spyLastSeen = new SpyLastSeen();
             spyLastSeen.userId = j;
             spyLastSeen.lastSeenDate = i;
-            OSourceData.getSpyDao().insert(spyLastSeen);
+            // after a long sleep there are thousands of them: the updates do not wait for the disk
+            ChatUtils.utilsQueue.postRunnable(() -> {
+                try {
+                    OSourceData.getSpyDao().insert(spyLastSeen);
+                } catch (Exception e) {
+                    com.kernel.osourcegram.utils.OSourceLog.e(e); // e.g. no space left
+                }
+            });
             MessagesController messagesController = MessagesController.getInstance(this.currentAccount);
             if (i >= currentTime - 30) {
                 messagesController.onlinePrivacy.put(Long.valueOf(j), Integer.valueOf(i));
@@ -353,12 +355,16 @@ public class OSourceSpyController extends BaseController {
         return false;
     }
 
+    /** One redraw for everything that has changed since the previous one. */
     public void updateInterfaces() {
+        if (!interfacesUpdatePosted.compareAndSet(false, true)) {
+            return;
+        }
         AndroidUtilities.runOnUIThread(new Runnable() {
             @Override
             public final void run() {
                 OSourceSpyController.this.onUpdateInterfaces5();
             }
-        });
+        }, 100);
     }
 }

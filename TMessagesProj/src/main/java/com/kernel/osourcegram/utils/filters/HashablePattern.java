@@ -27,6 +27,10 @@ public class HashablePattern {
         return this.id;
     }
 
+    public ReversiblePattern getReversiblePattern() {
+        return this.pattern;
+    }
+
     public Pattern getPattern() {
         return this.pattern.pattern();
     }

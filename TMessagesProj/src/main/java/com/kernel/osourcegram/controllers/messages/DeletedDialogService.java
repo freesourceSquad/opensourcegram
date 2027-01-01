@@ -207,7 +207,8 @@ public class DeletedDialogService {
     }
 
     public void deleteDialog(long j) {
-        OSourceData.getDeletedDialogDao().delete(this.controller.getUserId(), j);
+        // called by the UI, which must not wait for the disk
+        this.controller.executeAsync(() -> OSourceData.getDeletedDialogDao().delete(this.controller.getUserId(), j), "deleteDialog");
     }
 
     public void deleteExistingDialogs(ArrayList<Long> arrayList) {

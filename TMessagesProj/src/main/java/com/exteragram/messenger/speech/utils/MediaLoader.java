@@ -94,6 +94,7 @@ public class MediaLoader implements NotificationCenter.NotificationCenterDelegat
         AndroidUtilities.runOnUIThread(() -> {
             TLRPC.Document document = messageObject.getDocument();
             if (document == null) {
+                waitingForFile.countDown(); // nothing to wait for
                 return;
             }
             String fileName = FileLoader.getAttachFileName(document);

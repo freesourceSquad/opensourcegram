@@ -1665,6 +1665,7 @@
     <string name="IosFontReset">Вернуть Inter</string>
     <string name="IosFontFileInfo">Файлы .ttf или .otf, можно сразу несколько начертаний</string>
     <string name="IosFontError">Это не файл шрифта. Нужен .ttf или .otf.</string>
+    <string name="FreezeReportTitle">В прошлый раз клиент завис</string>
     <string name="CrashReportTitle">В прошлый раз клиент упал</string>
     <string name="CrashReportText">Скопируйте отчёт и отправьте разработчику: в нём видно, что сломалось. Сам клиент никуда ничего не отправляет.</string>
     <string name="ProfileEditShort">Изм.</string>

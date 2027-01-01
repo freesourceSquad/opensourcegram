@@ -72,7 +72,12 @@ public class OSourceWorker {
             scheduledTask = scheduler.scheduleWithFixedDelay(new Runnable() {
                 @Override
                 public final void run() {
-                    OSourceWorker.runOnce();
+                    try {
+                        OSourceWorker.runOnce();
+                    } catch (Throwable e) {
+                        // an exception would stop the schedule for good
+                        OSourceLog.e(e);
+                    }
                 }
             }, 1500L, 3000L, TimeUnit.MILLISECONDS);
         } catch (Throwable th) {

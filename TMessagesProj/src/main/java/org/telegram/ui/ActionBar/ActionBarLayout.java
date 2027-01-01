@@ -1228,7 +1228,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent ev) {
-        return animationInProgress || previewOpenAnimationInProgress || (checkTransitionAnimation() && !isIncomingFragmentTouchable()) || onTouchEvent(ev);
+        return isBlockedByAnimation() || (checkTransitionAnimation() && !isIncomingFragmentTouchable()) || onTouchEvent(ev);
     }
 
     @Override
@@ -1489,6 +1489,8 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
     private void onSlideAnimationEnd(final boolean backAnimation) {
         if (!backAnimation) {
             if (fragmentsStack.size() < 2) {
+                startedTracking = false;
+                animationInProgress = false;
                 checkBlackScreen("onSlideAnimationEnd exit");
                 return;
             }
@@ -1726,6 +1728,9 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                                 currentSpringAnimation.setSpring(springForce);
                                 currentSpringAnimation.addUpdateListener((animation, value, velocity) -> applySpringProgress(value));
                                 currentSpringAnimation.addEndListener((animation, canceled, value, velocity) -> {
+                                    if (ignoreSpringEnd) {
+                                        return;
+                                    }
                                     if (springIsLayout) {
                                         onAnimationEndCheck(false);
                                         setInnerTranslationX(0);
@@ -1919,6 +1924,9 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                 currentSpringAnimation.setSpring(springForce);
                 currentSpringAnimation.addUpdateListener((animation, value, velocity) -> applySpringProgress(value));
                 currentSpringAnimation.addEndListener((animation, canceled, value, velocity) -> {
+                    if (ignoreSpringEnd) {
+                        return;
+                    }
                     if (springIsLayout) {
                         onAnimationEndCheck(false);
                         setInnerTranslationX(0);
@@ -2208,7 +2216,49 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         return transitionAnimationInProgress;
     }
 
+    private boolean ignoreSpringEnd;
+    private long touchesBlockedSince;
+
+    /**
+     * Ends the swipe that is still on its way: its spring is shared with the opening of screens, and a screen opened
+     * in the meantime took it over. The end of the swipe was lost then and the layout took all touches for good.
+     */
+    private void finishSlideAnimation() {
+        if (!animationInProgress) {
+            return;
+        }
+        if (backAnimator != null) {
+            backAnimator.end();
+            backAnimator = null;
+        } else if (!springIsLayout && currentSpringAnimation != null && currentSpringAnimation.isRunning()) {
+            currentSpringAnimation.cancel();
+        }
+        if (animationInProgress) {
+            predictiveBackInProgress = false;
+            onSlideAnimationEnd(true);
+        }
+    }
+
+    /** Touches are not given to the screen while it moves, but never for longer than an animation can take. */
+    private boolean isBlockedByAnimation() {
+        if (!animationInProgress && !previewOpenAnimationInProgress) {
+            touchesBlockedSince = 0;
+            return false;
+        }
+        final long now = android.os.SystemClock.elapsedRealtime();
+        if (touchesBlockedSince == 0) {
+            touchesBlockedSince = now;
+        } else if (now - touchesBlockedSince > 2500) {
+            FileLog.e("ActionBarLayout: an animation has not ended, slide=" + animationInProgress + " preview=" + previewOpenAnimationInProgress);
+            touchesBlockedSince = 0;
+            finishSlideAnimation();
+            previewOpenAnimationInProgress = false;
+        }
+        return animationInProgress || previewOpenAnimationInProgress;
+    }
+
     private boolean transitionBlocksNavigation() {
+        finishSlideAnimation();
         if (!checkTransitionAnimation()) {
             return false;
         }
@@ -2496,6 +2546,12 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                 return;
             }
 
+            if (currentSpringAnimation != null && currentSpringAnimation.isRunning()) {
+                // a running spring can't be started again, it would end as the previous one
+                ignoreSpringEnd = true;
+                currentSpringAnimation.cancel();
+                ignoreSpringEnd = false;
+            }
             openingAnimation = open;
             springIsLayout = true;
             springIsPreview = preview;
@@ -2519,6 +2575,9 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                 currentSpringAnimation.setSpring(springForce);
                 currentSpringAnimation.addUpdateListener((animation, value, velocity) -> applySpringProgress(value));
                 currentSpringAnimation.addEndListener((animation, canceled, value, velocity) -> {
+                    if (ignoreSpringEnd) {
+                        return;
+                    }
                     if (springIsLayout) {
                         onAnimationEndCheck(false);
                         setInnerTranslationX(0);

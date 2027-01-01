@@ -448,6 +448,7 @@ public class ApplicationLoader extends Application implements Provider {
         HeapMonitor.init();
         LoadMonitor.init();
         FreezeMonitor.init();
+        com.kernel.osourcegram.utils.FreezeWatch.start();
         // extera debug
 
         ApplicationLoader app = (ApplicationLoader) ApplicationLoader.applicationContext;

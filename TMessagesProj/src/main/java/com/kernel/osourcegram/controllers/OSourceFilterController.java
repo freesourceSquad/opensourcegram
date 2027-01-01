@@ -1,5 +1,7 @@
 package com.kernel.osourcegram.controllers;
 
+import com.kernel.osourcegram.utils.TimeLimit;
+import java.util.AbstractMap;
 import android.text.TextUtils;
 import com.kernel.osourcegram.OSourceConfig;
 import com.kernel.osourcegram.utils.OSourceMessageUtils;
@@ -67,10 +69,18 @@ public class OSourceFilterController extends BaseController {
         return false;
     }
 
+    /** An expression of the user may take forever on some text, and it is asked while the list is drawn. */
+    private static boolean matches(ReversiblePattern pattern, String text) {
+        final Boolean found = TimeLimit.run(new AbstractMap.SimpleImmutableEntry<>(pattern.pattern(), text), pattern.pattern(), 200,
+            () -> pattern.pattern().matcher(text).find());
+        return found != null && found != pattern.reversed(); // without an answer the message stays
+    }
+
     private boolean isFiltered(CharSequence charSequence, long j) {
         if (TextUtils.isEmpty(charSequence)) {
             return false;
         }
+        final String text = charSequence.toString();
         ArrayList<ReversiblePattern> patternsByDialogId = getOSourceFilterCacheController().getPatternsByDialogId(j);
         if (patternsByDialogId != null) {
             int size = patternsByDialogId.size();
@@ -78,10 +88,7 @@ public class OSourceFilterController extends BaseController {
             while (i < size) {
                 ReversiblePattern reversiblePattern = patternsByDialogId.get(i);
                 i++;
-                ReversiblePattern reversiblePattern2 = reversiblePattern;
-                boolean zFind = reversiblePattern2.pattern().matcher(charSequence).find();
-                boolean zReversed = reversiblePattern2.reversed();
-                if ((zReversed && !zFind) || (!zReversed && zFind)) {
+                if (matches(reversiblePattern, text)) {
                     return true;
                 }
             }
@@ -96,9 +103,7 @@ public class OSourceFilterController extends BaseController {
                 i2++;
                 HashablePattern hashablePattern2 = hashablePattern;
                 if (exclusionsByDialogId == null || !exclusionsByDialogId.contains(hashablePattern2)) {
-                    boolean zFind2 = hashablePattern2.getPattern().matcher(charSequence).find();
-                    boolean zIsReversed = hashablePattern2.isReversed();
-                    if ((zIsReversed && !zFind2) || (!zIsReversed && zFind2)) {
+                    if (matches(hashablePattern2.getReversiblePattern(), text)) {
                         return true;
                     }
                 }

@@ -1119,6 +1119,7 @@
     <string name="IosFontReset">Повернути Inter</string>
     <string name="IosFontFileInfo">Файли .ttf або .otf, можна одразу кілька накреслень</string>
     <string name="IosFontError">Це не файл шрифту. Потрібен .ttf або .otf.</string>
+    <string name="FreezeReportTitle">Минулого разу клієнт завис</string>
     <string name="CrashReportTitle">Минулого разу клієнт впав</string>
     <string name="CrashReportText">Скопіюйте звіт і надішліть розробнику: у ньому видно, що зламалося. Сам клієнт нікуди нічого не надсилає.</string>
     <string name="ProfileEditShort">Ред.</string>

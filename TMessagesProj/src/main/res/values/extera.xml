@@ -1711,6 +1711,7 @@
     <string name="IosFontReset">Use Inter</string>
     <string name="IosFontFileInfo">Choose .ttf or .otf files, several weights at once</string>
     <string name="IosFontError">This is not a font file. Choose .ttf or .otf.</string>
+    <string name="FreezeReportTitle">The client froze last time</string>
     <string name="CrashReportTitle">The client crashed last time</string>
     <string name="CrashReportText">Copy the report and send it to the developer: it says what went wrong. The client sends nothing by itself.</string>
     <string name="ProfileEditShort">Edit</string>

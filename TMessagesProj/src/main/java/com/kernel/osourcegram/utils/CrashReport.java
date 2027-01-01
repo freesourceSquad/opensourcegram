@@ -45,6 +45,7 @@ public final class CrashReport {
     private static final String KEY_SHOWN = "shown_until";
 
     private static boolean loading, loaded;
+    private static volatile boolean frozenOnly;
     private static String report;
 
     private CrashReport() {
@@ -103,9 +104,19 @@ public final class CrashReport {
                 append(text, stream);
             }
         }
+        final boolean crashed = text.length() != 0;
+        final File freeze = FreezeWatch.getFile();
+        if (freeze.exists()) {
+            try (InputStream stream = new FileInputStream(freeze)) {
+                append(text, stream);
+            }
+            // read once: a freeze of this run gets a file of its own
+            freeze.delete();
+        }
         if (text.length() == 0) {
             return null;
         }
+        frozenOnly = !crashed;
         return "OSourceGram " + ApplicationLoader.applicationContext.getPackageManager().getPackageInfo(ApplicationLoader.applicationContext.getPackageName(), 0).versionName
             + ", Android " + Build.VERSION.RELEASE + " (" + Build.VERSION.SDK_INT + "), " + Build.MANUFACTURER + " " + Build.MODEL + "\n\n" + text;
     }
@@ -161,7 +172,7 @@ public final class CrashReport {
         }
         final String text = report;
         final AlertDialog dialog = new AlertDialog.Builder(fragment.getParentActivity(), fragment.getResourceProvider())
-            .setTitle(getString(R.string.CrashReportTitle))
+            .setTitle(getString(frozenOnly ? R.string.FreezeReportTitle : R.string.CrashReportTitle))
             .setMessage(getString(R.string.CrashReportText))
             .setPositiveButton(getString(R.string.Copy), (d, which) -> AndroidUtilities.addToClipboard(text))
             .setNegativeButton(getString(R.string.Close), null)

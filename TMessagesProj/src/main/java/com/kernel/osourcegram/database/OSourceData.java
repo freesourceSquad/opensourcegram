@@ -30,7 +30,7 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.ui.LaunchActivity;
 
 public class OSourceData {
-    private static OSourceDatabase database;
+    private static volatile OSourceDatabase database;
     private static Runnable nextTidyUpAttachmentsRunnable;
     private static Runnable nextTidyUpDBRunnable;
     private static volatile SupportSQLiteDatabase openedDatabase;
@@ -239,8 +239,9 @@ public class OSourceData {
                 OSourceData.openedDatabase = supportSQLiteDatabase;
             }
         }).build();
-        tidyUpDB();
-        tidyUpAttachments();
+        // never here: the first one to touch the database may be the UI thread, and compacting it takes seconds
+        ChatUtils.utilsQueue.postRunnable(OSourceData::tidyUpDB, 30_000);
+        ChatUtils.utilsQueue.postRunnable(OSourceData::tidyUpAttachments, 30_000);
     }
 
     private static File createRawExportCopy() {
@@ -457,58 +458,75 @@ public class OSourceData {
     }
 
     public static void tidyUpAttachments() {
-        if (LaunchActivity.isActive) {
-            if ((System.currentTimeMillis() / 1000) - ((long) OSourceConfig.getPreferences().getInt("last_attachments_tidyup", 0)) < 86400) {
-                if (nextTidyUpAttachmentsRunnable != null) {
-                    ChatUtils.utilsQueue.cancelRunnable(nextTidyUpAttachmentsRunnable);
+        if (!LaunchActivity.isActive || (System.currentTimeMillis() / 1000) - ((long) OSourceConfig.getPreferences().getInt("last_attachments_tidyup", 0)) < 86400) {
+            if (nextTidyUpAttachmentsRunnable != null) {
+                ChatUtils.utilsQueue.cancelRunnable(nextTidyUpAttachmentsRunnable);
+            }
+            nextTidyUpAttachmentsRunnable = new Runnable() {
+                @Override
+                public final void run() {
+                    OSourceData.tidyUpAttachments();
                 }
-                nextTidyUpAttachmentsRunnable = new Runnable() {
-                    @Override
-                    public final void run() {
-                        OSourceData.tidyUpAttachments();
-                    }
-                };
-                ChatUtils.utilsQueue.postRunnable(nextTidyUpAttachmentsRunnable, DurationKt.MILLIS_IN_HOUR);
-                return;
-            }
-            OSourceConfig.getPreferences().edit().putInt("last_attachments_tidyup", (int) (System.currentTimeMillis() / 1000)).apply();
-            if (OSourceConfig.getSaveMediaMaxCacheSize() == Integer.MAX_VALUE) {
-                return;
-            }
-            OSourceMessagesController.onAttachmentsCleanUp();
+            };
+            ChatUtils.utilsQueue.postRunnable(nextTidyUpAttachmentsRunnable, DurationKt.MILLIS_IN_HOUR);
+            return;
         }
+        OSourceConfig.getPreferences().edit().putInt("last_attachments_tidyup", (int) (System.currentTimeMillis() / 1000)).apply();
+        if (OSourceConfig.getSaveMediaMaxCacheSize() == Integer.MAX_VALUE) {
+            return;
+        }
+        OSourceMessagesController.onAttachmentsCleanUp();
     }
 
     public static void tidyUpDB() {
         tidyUpDB(false);
     }
 
-    public static void tidyUpDB(boolean z) {
-        if (LaunchActivity.isActive) {
-            long jCurrentTimeMillis = System.currentTimeMillis() / 1000;
-            long j = OSourceConfig.getPreferences().getInt("last_db_tidyup", 0);
-            if (!z && jCurrentTimeMillis - j < 86400) {
-                if (nextTidyUpDBRunnable != null) {
-                    ChatUtils.utilsQueue.cancelRunnable(nextTidyUpDBRunnable);
-                }
-                nextTidyUpDBRunnable = new Runnable() {
-                    @Override
-                    public final void run() {
-                        OSourceData.tidyUpDB(false);
-                    }
-                };
-                ChatUtils.utilsQueue.postRunnable(nextTidyUpDBRunnable, DurationKt.MILLIS_IN_HOUR);
+    public static void tidyUpDB(boolean force) {
+        if (nextTidyUpDBRunnable != null) {
+            ChatUtils.utilsQueue.cancelRunnable(nextTidyUpDBRunnable);
+            nextTidyUpDBRunnable = null;
+        }
+        final long now = System.currentTimeMillis() / 1000;
+        if (!force) {
+            final boolean early = now - OSourceConfig.getPreferences().getInt("last_db_tidyup", 0) < 86400;
+            // writes wait for it, so only while nobody looks at the app
+            if (early || !ApplicationLoader.mainInterfacePaused) {
+                nextTidyUpDBRunnable = () -> tidyUpDB(false);
+                ChatUtils.utilsQueue.postRunnable(nextTidyUpDBRunnable, early ? DurationKt.MILLIS_IN_HOUR : 10 * 60 * 1000);
                 return;
             }
-            OSourceConfig.getPreferences().edit().putInt("last_db_tidyup", (int) (System.currentTimeMillis() / 1000)).apply();
-            try {
-                getSpyDao().deleteOldReads();
-                getSpyDao().deleteOldContentsRead();
-                getSpyDao().deleteOldLastSeen();
+        }
+        OSourceConfig.getPreferences().edit().putInt("last_db_tidyup", (int) now).apply();
+        try {
+            getSpyDao().deleteOldReads();
+            getSpyDao().deleteOldContentsRead();
+            getSpyDao().deleteOldLastSeen();
+            if (force || hasManyFreePages()) {
                 getSpyDao().vacuum(new SimpleSQLiteQuery("VACUUM"));
-            } catch (Exception e) {
-                OSourceLog.e(e);
             }
+        } catch (Exception e) {
+            OSourceLog.e(e);
+        }
+        if (!force) {
+            nextTidyUpDBRunnable = () -> tidyUpDB(false);
+            ChatUtils.utilsQueue.postRunnable(nextTidyUpDBRunnable, DurationKt.MILLIS_IN_HOUR);
+        }
+    }
+
+    /** Compacting rewrites the whole file, it is worth it when a quarter of it is empty. */
+    private static boolean hasManyFreePages() {
+        final long free = queryPragma("PRAGMA freelist_count");
+        return free > 256 && free * 4 > queryPragma("PRAGMA page_count");
+    }
+
+    private static long queryPragma(String pragma) {
+        final SupportSQLiteDatabase db = openedDatabase;
+        if (db == null || !db.isOpen()) {
+            return 0;
+        }
+        try (Cursor cursor = db.query(pragma)) {
+            return cursor.moveToFirst() ? cursor.getLong(0) : 0;
         }
     }
 
