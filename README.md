@@ -21,19 +21,17 @@
 - **Свой шрифт:** в стиле iOS или любой файл `.ttf`.
 - **Своя иконка** приложения.
 
-## На чём основан
+## Благодарности
 
-OSourceGram основан на [exteraGram](https://github.com/exteraSquad/exteraGram) 13.2.2 и исходниках
-[Telegram для Android](https://github.com/DrKLO/Telegram) 13.5.0. Функции AyuGram 13.1.1
-(пакет `com.radolyn.ayugram`) восстановлены из его опубликованного APK. Всё, чего нет в списке выше, сделали
-авторы этих проектов. OSourceGram с ними не связан и ими не одобрен.
+Основан на [exteraGram](https://github.com/exteraSquad/exteraGram) и
+[Telegram для Android](https://github.com/DrKLO/Telegram). Спасибо также AyuGram.
 
 ## In English
 
 An unofficial Telegram client for Android with an iOS look. Added by us: Liquid Glass, an iPhone-style profile,
 message menu and attachment window, search over all settings with a change history, the New Year and Bloody
-themes, custom fonts and our own icon. Everything else comes from exteraGram, AyuGram and Telegram for Android;
-their authors are not affiliated with this project and do not endorse it.
+themes, custom fonts and our own icon. Based on exteraGram and Telegram
+for Android, with thanks to AyuGram.
 [Main channel](https://t.me/opensourcegram) · [Releases](https://t.me/OpenSourceGramReleases)
 
 ## Editions
