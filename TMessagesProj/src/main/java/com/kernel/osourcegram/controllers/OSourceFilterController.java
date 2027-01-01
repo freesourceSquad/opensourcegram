@@ -75,7 +75,7 @@ public class OSourceFilterController extends BaseController {
     private static Boolean matches(ReversiblePattern pattern, String text, long dialogId) {
         // given up per chat: heavy texts of one sender must not turn the filter off for the others
         final Boolean found = TimeLimit.run(new AbstractMap.SimpleImmutableEntry<>(pattern.pattern(), text),
-            new AbstractMap.SimpleImmutableEntry<>(pattern.pattern(), dialogId), 200,
+            pattern.pattern(), new AbstractMap.SimpleImmutableEntry<>(pattern.pattern(), dialogId), 200,
             () -> pattern.pattern().matcher(text).find());
         return found == null ? null : found != pattern.reversed();
     }

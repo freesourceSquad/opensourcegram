@@ -1433,7 +1433,7 @@ public class AndroidUtilities {
         if (plainText == null || containsUnsupportedCharacters(plainText) || mask == 0) {
             return false;
         }
-        boolean success = Boolean.TRUE.equals(com.kernel.osourcegram.utils.TimeLimit.run(plainText, null,
+        boolean success = Boolean.TRUE.equals(com.kernel.osourcegram.utils.TimeLimit.run(plainText,
                 Thread.currentThread() == Looper.getMainLooper().getThread() ? 100 : 200,
                 () -> addLinks(newText, plainText, mask, internalOnly, removeOldReplacements)));
         if (success) {
