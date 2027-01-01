@@ -8332,8 +8332,8 @@ public class Theme {
             chat_instantViewPaint.setTextSize(dp(13));
             chat_instantViewRectPaint.setStrokeWidth(dp(1));
             chat_pollTimerPaint.setStrokeWidth(dp(1.1f));
-            chat_actionTextPaint.setTextSize(dp(Math.max(16, SharedConfig.fontSize) - (com.kernel.osourcegram.glass.IosStyle.isEnabled() ? 3 : 2)));
-            chat_actionTextPaint2.setTextSize(dp(Math.max(16, SharedConfig.fontSize) - (com.kernel.osourcegram.glass.IosStyle.isEnabled() ? 3 : 2)));
+            chat_actionTextPaint.setTextSize(dp(Math.max(16, SharedConfig.fontSize) - 2));
+            chat_actionTextPaint2.setTextSize(dp(Math.max(16, SharedConfig.fontSize) - 2));
             chat_actionTextPaint3.setTextSize(dp(Math.max(16, SharedConfig.fontSize) - 3));
             chat_unlockExtendedMediaTextPaint.setTextSize(dp(Math.max(16, SharedConfig.fontSize)));
             chat_contextResult_titleTextPaint.setTextSize(dp(15));

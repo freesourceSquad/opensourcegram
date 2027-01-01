@@ -655,8 +655,6 @@ public class ChatActivity extends BaseFragment implements
     private AnimatorSet mentionListAnimation;
     public ChatAttachAlert chatAttachAlert;
     @Nullable
-    private static final int HEADER_SIDE_MARGIN_IOS = 16;
-
     private FrameLayout topChatPanelView;
     @Nullable
     private TextView addToContactsButton;
@@ -5634,14 +5632,8 @@ public class ChatActivity extends BaseFragment implements
             BlurredBackgroundProviderImpl.topPanelChatActivity(themeDelegate),
             ChatObject.isForum(currentChat));
         ChatHeaderUiHelper.applyChatHeaderGlassStyle(actionBar);
-        if (IosStyle.isEnabled() && !ChatHeaderUiHelper.isMaterial3ChatHeaderStyle() && avatarContainer.getParent() == actionBar) {
-            actionBar.setGlassPadding(dp(HEADER_SIDE_MARGIN_IOS));
-            actionBar.setChatAvatarContainer(avatarContainer);
-            avatarContainer.setActionBar(actionBar);
-            if (chatMode != MODE_WELCOME_MESSAGES) {
-                actionBar.setSeparateAvatar(headerItem);
-            }
-        }
+        //actionBar.setChatAvatarContainer(avatarContainer);
+        //avatarContainer.setActionBar(actionBar);
         setupHeaderMenuOverlay(parentView);
 
         if (chatMode == MODE_PINNED) {
@@ -9089,8 +9081,7 @@ public class ChatActivity extends BaseFragment implements
                 glassBackgroundDrawableFactory.create(chatInputViewsContainer, blurredBackgroundColorProvider),
                 glassBackgroundDrawableFactory.create(chatInputViewsContainer, blurredBackgroundColorProvider));
         }
-        final int inputSide = IosStyle.isEnabled() ? ChatInputViewsContainer.IOS_SIDE_MARGIN : 0;
-        chatInputBubbleContainer.addView(chatActivityEnterView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM, 7 + inputSide, 0, 7 + inputSide, 0));
+        chatInputBubbleContainer.addView(chatActivityEnterView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM, 7, 0, 7, 0));
 
         int chatListIndex = contentView.indexOfChild(chatListView);
         chatListIndex = chatListIndex < 0 ? contentView.getChildCount() : (chatListIndex + 1);
@@ -10882,23 +10873,6 @@ public class ChatActivity extends BaseFragment implements
                     }
                     layoutParams.leftMargin = leftMargin;
                 }
-                if (IosStyle.isEnabled() && addToContactsButton != null && addToContactsButton.getVisibility() == VISIBLE && reportSpamButton != null && reportSpamButton.getVisibility() == VISIBLE) {
-                    // first what blocks, then what adds, with the same spaces around the texts
-                    final int place = MeasureSpec.getSize(widthMeasureSpec) - leftMargin - dp(44);
-                    final int first = (int) Math.ceil(reportSpamButton.getPaint().measureText(reportSpamButton.getText().toString()));
-                    final int second = (int) Math.ceil(addToContactsButton.getPaint().measureText(addToContactsButton.getText().toString()));
-                    final int space = (place - first - second) / 3;
-                    final boolean fits = space >= dp(10);
-                    final int firstWidth = fits ? space + first + space / 2 : place / 2;
-                    final FrameLayout.LayoutParams report = (FrameLayout.LayoutParams) reportSpamButton.getLayoutParams();
-                    final FrameLayout.LayoutParams add = (FrameLayout.LayoutParams) addToContactsButton.getLayoutParams();
-                    report.leftMargin = leftMargin;
-                    report.width = firstWidth;
-                    add.leftMargin = leftMargin + firstWidth;
-                    add.width = place - firstWidth;
-                    reportSpamButton.setPadding(fits ? space : dp(10), 0, fits ? space / 2 - dp(2) : dp(4), 0);
-                    addToContactsButton.setPadding(fits ? space / 2 - dp(2) : dp(4), 0, fits ? space - dp(2) : dp(4), 0);
-                }
                 ignoreLayout = false;
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec);
             }
@@ -10927,7 +10901,7 @@ public class ChatActivity extends BaseFragment implements
         topPanelLayout.setViewVisible(spamMarkedHintView, false, false);
 
         topChatPanelView.setClickable(true);
-        topPanelLayout.addView(topChatPanelView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, IosStyle.isEnabled() ? 40 : 44));
+        topPanelLayout.addView(topChatPanelView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 44));
         topPanelLayout.setPriority(topChatPanelView, 2);
         topPanelLayout.setDebugName(topChatPanelView, "top chat panel view");
 
@@ -10935,8 +10909,7 @@ public class ChatActivity extends BaseFragment implements
         ThemeBind.textColor(reportSpamButton, Theme.key_text_RedBold, getResourceProvider());
         ThemeBind.selectorBackground(reportSpamButton, Theme.createInsetRoundRectDrawable(getThemedColor(Theme.key_text_RedBold) & 0x19ffffff, dp(18), dp(4)), null, ThemeBind.alpha(Theme.key_text_RedBold, 0x19), getResourceProvider());
         reportSpamButton.setTag(Theme.key_text_RedBold);
-        reportSpamButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, IosStyle.isEnabled() ? 17 : 14);
-        if (IosStyle.isEnabled()) reportSpamButton.setEllipsize(TextUtils.TruncateAt.END);
+        reportSpamButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         reportSpamButton.setTypeface(AndroidUtilities.bold());
         reportSpamButton.setSingleLine(true);
         reportSpamButton.setMaxLines(1);
@@ -10964,8 +10937,7 @@ public class ChatActivity extends BaseFragment implements
         addToContactsButton = new TextView(getContext());
         ThemeBind.textColor(addToContactsButton, Theme.key_chat_addContact, getResourceProvider());
         addToContactsButton.setVisibility(View.GONE);
-        addToContactsButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, IosStyle.isEnabled() ? 17 : 14);
-        if (IosStyle.isEnabled()) addToContactsButton.setEllipsize(TextUtils.TruncateAt.END);
+        addToContactsButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         addToContactsButton.setTypeface(AndroidUtilities.bold());
         addToContactsButton.setSingleLine(true);
         addToContactsButton.setMaxLines(1);
@@ -11063,13 +11035,12 @@ public class ChatActivity extends BaseFragment implements
         });
 
         closeReportSpam = new ImageView(getContext());
-        if (IosStyle.isEnabled()) closeReportSpam.setImageDrawable(new IosStyle.CloseCircle());
-        else closeReportSpam.setImageResource(R.drawable.miniplayer_close);
+        closeReportSpam.setImageResource(R.drawable.miniplayer_close);
         closeReportSpam.setContentDescription(LocaleController.getString(R.string.Close));
         ThemeBind.selectorBackground(closeReportSpam, Theme.createCircleSelectorDrawable(getThemedColor(Theme.key_listSelector), 0, 0), null, ThemeBind.of(Theme.key_listSelector), getResourceProvider());
         ThemeBind.colorFilter(closeReportSpam, Theme.key_chat_topPanelClose, getResourceProvider(), PorterDuff.Mode.MULTIPLY);
         closeReportSpam.setScaleType(ImageView.ScaleType.CENTER);
-        topChatPanelView.addView(closeReportSpam, LayoutHelper.createFrame(34, 34, Gravity.RIGHT | Gravity.TOP, 0, IosStyle.isEnabled() ? 3 : 5, 5, 0));
+        topChatPanelView.addView(closeReportSpam, LayoutHelper.createFrame(34, 34, Gravity.RIGHT | Gravity.TOP, 0, 5, 5, 0));
         closeReportSpam.setOnClickListener(v -> {
             long did = dialog_id;
             if (currentEncryptedChat != null) {
@@ -11350,8 +11321,7 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private boolean isSidebarAttach() {
-        // on iOS the clip is always at the left of the field
-        return IosStyle.isEnabled() || topicsPanelItem != null && isTopicsSidebarEnabled();
+        return topicsPanelItem != null && isTopicsSidebarEnabled();
     }
 
     private boolean lastSidebarAttach;
@@ -33939,11 +33909,11 @@ public class ChatActivity extends BaseFragment implements
                     addToContactsButton.setTag(3);
                 } else {
                     if (reportSpamButton.getVisibility() == View.VISIBLE) {
-                        addToContactsButton.setText(LocaleController.getString(IosStyle.isEnabled() ? R.string.Add : R.string.AddContactChatNoCaps));
+                        addToContactsButton.setText(LocaleController.getString(R.string.AddContactChatNoCaps));
                     } else {
                         // todo
                         float baseWidth = addToContactsButton.getPaint().measureText(LocaleController.formatString(R.string.AddContactFullChatNoCaps, ""));
-                        addToContactsButton.setText(LocaleController.formatString(R.string.AddContactFullChatNoCaps, TextUtils.ellipsize(UserObject.getFirstName(user), addToContactsButton.getPaint(), AndroidUtilities.displaySize.x - baseWidth - AndroidUtilities.dp((IosStyle.isEnabled() ? 74 : 64) * 2), TextUtils.TruncateAt.MIDDLE)));
+                        addToContactsButton.setText(LocaleController.formatString(R.string.AddContactFullChatNoCaps, TextUtils.ellipsize(UserObject.getFirstName(user), addToContactsButton.getPaint(), AndroidUtilities.displaySize.x - baseWidth - AndroidUtilities.dp(64 * 2), TextUtils.TruncateAt.MIDDLE)));
                     }
                 }
                 addToContactsButton.setTag(null);
@@ -52612,8 +52582,7 @@ public class ChatActivity extends BaseFragment implements
                 * (1f - animatorSearchResultAsListVisibility.getFloatValue())
                 * (1f - getHashtagTabsShownT());
 
-            final int side = dp(IosStyle.isEnabled() ? HEADER_SIDE_MARGIN_IOS : 7);
-            topPanelLayout.setPadding(side + (int) sideMenu, dp(7), side, dp(7));
+            topPanelLayout.setPadding(dp(7) + (int) sideMenu, dp(7), dp(7), dp(7));
         }
     }
 

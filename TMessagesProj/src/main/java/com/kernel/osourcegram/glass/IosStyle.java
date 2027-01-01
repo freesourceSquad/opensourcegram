@@ -91,54 +91,6 @@ public final class IosStyle {
         return ColorUtils.calculateLuminance(ColorUtils.setAlphaComponent(color, 0xFF)) > 0.6 ? 0xFF000000 : 0xFFFFFFFF;
     }
 
-    /** The cross in a thin circle that closes a panel. */
-    public static final class CloseCircle extends Drawable {
-
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        public CloseCircle() {
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(dpf2(1.33f));
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            paint.setColor(0xFFFFFFFF);
-        }
-
-        @Override
-        public void draw(@NonNull Canvas canvas) {
-            final float cx = getBounds().exactCenterX(), cy = getBounds().exactCenterY(), c = dpf2(3.5f);
-            canvas.drawCircle(cx, cy, dpf2(9.33f), paint);
-            canvas.drawLine(cx - c, cy - c, cx + c, cy + c, paint);
-            canvas.drawLine(cx + c, cy - c, cx - c, cy + c, paint);
-        }
-
-        @Override
-        public int getIntrinsicWidth() {
-            return dp(22);
-        }
-
-        @Override
-        public int getIntrinsicHeight() {
-            return dp(22);
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            paint.setAlpha(alpha);
-            invalidateSelf();
-        }
-
-        @Override
-        public void setColorFilter(@Nullable ColorFilter colorFilter) {
-            paint.setColorFilter(colorFilter);
-            invalidateSelf();
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
-    }
-
     /** A plate with a soft shadow in its 8dp of padding: in place of the nine-patches, their corners can't be changed. */
     public static final class Plate extends Drawable {
 

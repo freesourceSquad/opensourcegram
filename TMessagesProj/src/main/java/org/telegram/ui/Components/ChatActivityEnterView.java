@@ -14976,7 +14976,8 @@ public class ChatActivityEnterView extends FrameLayout implements
 
                     FrameLayout.LayoutParams newLayoutParams = new FrameLayout.LayoutParams(parent.getMeasuredWidth() - (editingMessageObject == null ? Math.max(0, sendButton.width() - dp(DEFAULT_HEIGHT)) : 0), dp(DEFAULT_HEIGHT));
                     newLayoutParams.gravity = Gravity.BOTTOM;
-                    newLayoutParams.leftMargin = newLayoutParams.rightMargin = dp(7 + (com.kernel.osourcegram.glass.IosStyle.isEnabled() && !isStories && !isLiveComment ? org.telegram.ui.Components.chat.ChatInputViewsContainer.IOS_SIDE_MARGIN : 0));
+                    newLayoutParams.leftMargin = dp(7);
+                    newLayoutParams.rightMargin = dp(7);
                     sizeNotifierLayout.addView(recordedAudioPanel, newLayoutParams);
                     videoTimelineView.setVisibility(GONE);
                 } else {
