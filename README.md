@@ -4,19 +4,37 @@
 
 <h1 align="center">OSourceGram</h1>
 
-Неофициальный клиент Telegram, имеет все функции Ayugram+Exteragram. Имеет дизайн от iOS и свои функции.
+<p align="center">
+  <a href="https://t.me/opensourcegram">Основной канал</a> ·
+  <a href="https://t.me/OpenSourceGramReleases">Релизы</a>
+</p>
 
-A third-party Telegram client for Android. It is based on
-[exteraGram](https://github.com/exteraSquad/exteraGram) 13.2.2, merged with the sources of
-[Telegram for Android](https://github.com/DrKLO/Telegram) 13.5.0, and adds features of AyuGram 13.1.1
-(package `com.radolyn.ayugram`), which were restored from its published APK. It is not affiliated
-with or endorsed by the authors of either project.
+Неофициальный клиент Telegram для Android с дизайном в стиле iOS.
 
-## What it adds to exteraGram
+## Что добавили мы
 
-- Ghost mode: control over read receipts, online status and typing, with per-chat exclusions.
-- Local history of deleted and edited messages, with attachments, limits and export.
-- Message filters by regular expression, shadow ban, and hiding messages of blocked users.
+- **Liquid Glass** для панелей, меню и окон: преломляет и окрашивает то, что под ним. Можно выключить,
+  оттенок стекла настраивается.
+- **Интерфейс как на айфоне:** профиль, меню сообщений, окно вложений, переключатели и анимации.
+- **Поиск по всем настройкам** и история изменений с возможностью вернуть, как было.
+- **Темы:** новогодняя со снегом и встроенная Bloody.
+- **Свой шрифт:** в стиле iOS или любой файл `.ttf`.
+- **Своя иконка** приложения.
+
+## На чём основан
+
+OSourceGram основан на [exteraGram](https://github.com/exteraSquad/exteraGram) 13.2.2 и исходниках
+[Telegram для Android](https://github.com/DrKLO/Telegram) 13.5.0. Функции AyuGram 13.1.1
+(пакет `com.radolyn.ayugram`) восстановлены из его опубликованного APK. Всё, чего нет в списке выше, сделали
+авторы этих проектов. OSourceGram с ними не связан и ими не одобрен.
+
+## In English
+
+An unofficial Telegram client for Android with an iOS look. Added by us: Liquid Glass, an iPhone-style profile,
+message menu and attachment window, search over all settings with a change history, the New Year and Bloody
+themes, custom fonts and our own icon. Everything else comes from exteraGram, AyuGram and Telegram for Android;
+their authors are not affiliated with this project and do not endorse it.
+[Main channel](https://t.me/opensourcegram) · [Releases](https://t.me/OpenSourceGramReleases)
 
 ## Editions
 
